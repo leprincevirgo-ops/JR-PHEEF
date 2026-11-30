@@ -33,9 +33,9 @@ test("company offices open the matching company workspace without exposing found
  assert.match(api,/const isFounder=member\.role==="founder"/);
 });
 test("the offline app shell contains the current company operations assets",()=>{
- assert.match(worker,/CACHE_NAME="jr-pheef-shell-v34"/);
+ assert.match(worker,/CACHE_NAME="jr-pheef-shell-v35"/);
  assert.match(worker,/business\.js\?v=jr-business-ops-v3/);
- assert.match(worker,/company-offices\.js\?v=company-offices-20261201-v4/);
+ assert.match(worker,/company-offices\.js\?v=company-offices-20261201-v5/);
  assert.match(html,/business\.js\?v=jr-business-ops-v3/);
  assert.match(html,/company-offices\.js\?v=company-offices-20261201-v3/);
 });
