@@ -12,7 +12,7 @@ test("private founder operations exposes all four company offices",()=>{
  assert.match(app,/jr:founder-overview/);
 });
 test("office metrics are read-only and derived from founder-authenticated aggregate data",()=>{
- for(const field of ["pendingApplications","teamMembers","providers","documentsPending","deliveriesOpen","financialTransactionsEnabled","agentRunsPending"])assert.ok(fn.includes(field)||js.includes(field),"Missing operations field "+field);
+ for(const field of ["teamMembers","staffRecords","activeStaff","departments","openTasks","products","completedSales","activeSuppliers","recordedExpenses","workspaceStatus","agentRunsPending"])assert.ok(fn.includes(field)||js.includes(field),"Missing operations field "+field);
  assert.match(fn,/member.role!=="founder"\|\|member.jp_number!=="JP-01"/);
  assert.match(fn,/environment:"PRODUCTION"/);
  assert.match(js,/event.detail.founder.jpNumber!=="JP-01"/);
