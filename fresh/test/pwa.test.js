@@ -37,7 +37,7 @@ test("install prompt and service worker code parse correctly",()=>{
 });
 
 test("the offline shell caches the exact current navigation and connected workspace assets",()=>{
- assert.match(worker,/CACHE_NAME="jr-pheef-shell-v29"/);
+ assert.match(worker,/CACHE_NAME="jr-pheef-shell-v32"/);
  assert.match(worker,/styles\.css\?v=jr-fullscreen-pages-20261127-v1/);
  assert.match(worker,/living-interface\.css\?v=jr-top-navigation-20261125-v1/);
  assert.match(worker,/founder-partner\.js\?v=founder-jr-20261124-v1/);
@@ -47,5 +47,5 @@ test("the offline shell caches the exact current navigation and connected worksp
  assert.match(worker,/agent-universe\.css\?v=9/);
  assert.match(worker,/agent-universe\.js\?v=13/);
  assert.match(worker,/personal-settings\.js\?v=jr-personal-settings-20261127-v7/);
- assert.match(worker,/command-layout\.js\?v=jr-command-center-order-20261127-v3/);
+ assert.match(worker,/command-layout\.js\?v=jr-command-center-order-20261127-v3/);\n assert.match(worker,/business\.js\?v=jr-business-ops-v2/);\n assert.match(worker,/company-offices\.js\?v=company-offices-20261201-v3/);
 });
