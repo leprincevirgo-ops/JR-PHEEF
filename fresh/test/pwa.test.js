@@ -47,5 +47,7 @@ test("the offline shell caches the exact current navigation and connected worksp
  assert.match(worker,/agent-universe\.css\?v=9/);
  assert.match(worker,/agent-universe\.js\?v=13/);
  assert.match(worker,/personal-settings\.js\?v=jr-personal-settings-20261127-v7/);
- assert.match(worker,/command-layout\.js\?v=jr-command-center-order-20261127-v3/);\n assert.match(worker,/business\.js\?v=jr-business-ops-v2/);\n assert.match(worker,/company-offices\.js\?v=company-offices-20261201-v3/);
+ assert.match(worker,/command-layout\.js\?v=jr-command-center-order-20261127-v3/);
+ assert.match(worker,/business\.js\?v=jr-business-ops-v2/);
+ assert.match(worker,/company-offices\.js\?v=company-offices-20261201-v3/);
 });
