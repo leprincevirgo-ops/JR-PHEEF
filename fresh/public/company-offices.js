@@ -30,7 +30,8 @@
   const heading=$("div","company-office-heading");
   const headingCopy=$("div","");
   headingCopy.append($("span","company-office-eyebrow","PRIVATE FOUNDER OPERATIONS"),$("h3","",office.name+" · "+office.title),$("p","",office.summary));
-  const workspaceRecord=companyWorkspaces.find(x=>x.slug===office.ventureSlug)?.workspace;\n  const updated=$("small","company-office-updated","Workspace status: "+(workspaceRecord?.status||"unavailable")+" · "+new Date().toLocaleString());
+  const workspaceRecord=companyWorkspaces.find(x=>x.slug===office.ventureSlug)?.workspace;
+  const updated=$("small","company-office-updated","Workspace status: "+(workspaceRecord?.status||"unavailable")+" · "+new Date().toLocaleString());
   heading.append(headingCopy,updated);root.append(heading);
   const tabs=$("div","company-office-tabs");tabs.setAttribute("role","tablist");tabs.setAttribute("aria-label","Company operational offices");
   allDefinitions.forEach(item=>{
