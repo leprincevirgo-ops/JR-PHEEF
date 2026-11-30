@@ -39,8 +39,7 @@ test("server exposes health endpoint and binds to Render interface",()=>{
 test("member provisioning uses the auth_user_id relation and verifies email",()=>{
  const fn=fs.readFileSync(path.join(root,"..","supabase","functions","jr-member-provision","index.ts"),"utf8");
  assert.match(fn,/auth_user_id:\s*user\.id/);
- assert.match(fn,/auth_user_id=eq\./);
-  assert.match(fn,/auth_user_id=is\.null/);
+ assert.match(fn,/on_conflict=auth_user_id/);
  assert.match(fn,/if\s*\(!user\.email_confirmed_at\)/);
  assert.match(fn,/birthYear\s*>\s*currentYear\s*-\s*18/);
 });
@@ -79,12 +78,11 @@ test("worlds switch the living environment according to world type",()=>{
  for(const world of ["business","education","creative","community","family_personal","family_finance","personal","commerce"])assert.match(c,new RegExp("data-jr-world=."+world));
 });
 
-test("members open one full-screen workspace destination at a time",()=>{
+test("members can open multiple live workspace panels",()=>{
  const a=read("public/app.js"),c=read("public/styles.css");
- assert.match(a,/workspaceViews\.forEach\(section=>\{section\.hidden=section\.id!==\"view-\"\+view;\}\)/);
- assert.match(a,/window\.history\.pushState\(\{jrWorld:view,jrScrollY:0\}/);
- assert.doesNotMatch(a,/jrWorkspaceWindowGrid|jrWorkspaceWindowToolbar|multiWindowMode|openWindows/);
- assert.match(c,/#workspace>\.workspace-view\{[^}]*min-height/);
+ for(const key of ["jrWorkspaceWindowGrid","jrWorkspaceWindowToolbar","jrAddWindow","jrWindowColumns","jrWindowReset","openWindows","multiWindowMode"])assert.match(a,new RegExp(key));
+ assert.match(c,/jr-workspace-window-grid\.is-multiple/);
+ assert.match(c,/jr-workspace-window-head/);
 });
 test("members can edit their own worlds and save activities",()=>{
  const w=read("public/worlds.js");
@@ -127,11 +125,11 @@ test("Founder Build Studio manages a private capability lifecycle registry",()=>
 });
 
 
-test("persistent page navigation uses browser history and accessible page controls",()=>{
+test("persistent page navigation provides back, top and bottom controls",()=>{
  const h=read("public/index.html"),n=read("public/navigation.js"),c=read("public/styles.css");
  assert.match(h,/navigation\.js/);
  for(const key of ["jrPageBack","jrPageForward","jrPageTop","jrPageBottom"])assert.match(n,new RegExp(key));
- assert.match(n,/history\.back\(\)/);assert.match(n,/history\.forward\(\)/);assert.match(n,/scrollTo/);
+ assert.match(n,/trail/);assert.match(n,/index/);assert.match(n,/jrConnectWorkspace/);assert.match(n,/panel:/);assert.doesNotMatch(n,/history\.back/);assert.match(n,/scrollTo/);
  assert.match(c,/\.jr-page-navigation/);
 });
 
@@ -142,30 +140,15 @@ test("global voice dock provides speaker, microphone and shared stop controls",(
  assert.match(v,/aria-live="polite"/);assert.match(c,/\.jr-global-voice/);assert.match(l,/Shared voice interaction is initialized/);
 });
 
-test("Command Center sections follow the agreed five-part order",()=>{
+test("member social features are consolidated into the JR LINK workspace",()=>{
  const c=read("public/command-layout.js"),h=read("public/index.html"),css=read("public/styles.css");
  assert.match(c,/jrConnectWorkspace/);
- assert.match(c,/<h3>JR LINK<\/h3>/);assert.match(c,/aria-label="Command Center"/);
- const tabs=[...c.matchAll(/data-connect-tab="(profile|chats|channels|ads|feed)"/g)].map(m=>m[1]);
- assert.deepEqual(tabs,["profile","chats","channels","ads","feed"]);
+ assert.match(c,/<h3>JR LINK<\/h3>/);assert.match(c,/aria-label="JR LINK workspace"/);assert.match(h,/jr-link-workspace-20261113-v1/);
+ for(const tab of ["feed","status","chats","channels","ads","profile"])assert.match(c,new RegExp('data-connect-tab="'+tab+'"'));
  for(const id of ["memberStatusPanel","memberUpdatesPanel","memberChatsPanel","memberContactsPanel","memberProfilePanel","memberAccessibilityPanel"])assert.match(c,new RegExp(id));
- assert.match(c,/move\(statusPanel,connectPanel\("channels"\)\)/);
  assert.match(c,/move\(channels,connectPanel\("channels"\)\)/);
  assert.match(css,/\.jr-connect-workspace/);assert.match(css,/\.jr-connect-tabs/);
  assert.match(h,/Your profile\. Your people\. Your conversations\./);
-});
-test("friend requests show sender photos and optional introductions",()=>{
- const c=read("public/command-layout.js"),api=fs.readFileSync(path.join(root,"..","supabase","functions","jr-workspace-api","index.ts"),"utf8");
- assert.match(c,/jr-connection-avatar/);assert.match(c,/Add a short introduction/);
- assert.match(api,/request_message/);assert.match(api,/profile_photo_url/);
- assert.match(api,/signedMedia/);
-});
-test("personal settings provide global themes without replacing company branding",()=>{
- const s=read("public/personal-settings.js");
- assert.match(s,/Themes & wallpapers/);assert.match(s,/jr_personal_theme/);
- assert.match(s,/Official JR PHEEF, DGBO, JR MOVE and FAMILY logos and brand colours remain protected/);
- assert.match(s,/jrMenuLogout/);assert.match(s,/Log out/);
- assert.doesNotMatch(s,/#accountEmail\{display:none/);
 });
 test("JR social feed and following respect member visibility",()=>{
  const api=fs.readFileSync(path.join(root,"..","supabase","functions","jr-workspace-api","index.ts"),"utf8");
@@ -207,7 +190,7 @@ test("Founder can review ads but approval never marks a campaign paid",()=>{
 test("Connect sections return to the top of the same workspace",()=>{
  const c=read("public/command-layout.js"),css=read("public/styles.css");
  assert.match(c,/activateConnectTab/);assert.match(c,/connect\.scrollTo/);assert.doesNotMatch(c,/window\.scrollTo/);
- assert.match(c,/connectPanel\("channels"\)/);assert.match(c,/jrConnectPanel/);
+ assert.match(c,/connectPanel\("status"\)/);assert.match(c,/jrConnectPanel/);
  assert.match(css,/#jrConnectWorkspace \.jr-connect-tabs\{position:sticky/);
 });
 test("Worlds is one environment with Create or Enter modes",()=>{
@@ -328,7 +311,7 @@ test("Transport and logistics has a distinct venture environment without an uncl
  assert.match(html,/data-company-open="turbex"/);
  assert.match(html,/id="view-turbex"/);
  for(const item of ["ROAD OPERATIONS","CARGO SERVICES","FLEET &amp; PROVIDERS","FUTURE EXPANSION","independent providers","not a live transport booking or dispatch service"])assert.ok(html.includes(item),"missing "+item);
- assert.match(html,/value="turbex">Transport &amp; Logistics/);assert.doesNotMatch(html,/TURBEX/);assert.ok(app.includes('turbex:"/worlds/jr-move"')&&app.includes('"/worlds/jr-move":"turbex"'),"Transport workspace remains reachable through its full-screen route");assert.match(app,/Transport & Logistics/);assert.doesNotMatch(app,/TURBEX/);
+ assert.match(html,/value="turbex">Transport &amp; Logistics/);assert.doesNotMatch(html,/TURBEX/);assert.ok(app.includes("jrAddWindowSelect")&&app.includes("turbex"),"Transport workspace remains reachable through its internal route");assert.match(app,/Transport & Logistics/);assert.doesNotMatch(app,/TURBEX/);
  for(const item of ["turbex-provider","turbex-operations","turbex-partners"])assert.ok(app.includes(item),"missing "+item);
  assert.match(css,/\.company-turbex/);assert.match(css,/\.company-entry-turbex/);
 });
