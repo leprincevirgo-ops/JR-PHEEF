@@ -1,28 +1,31 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { rankMatches } from "./matching.mjs";
 
-const cors = {
-  "Access-Control-Allow-Origin": "https://jr-pheef-marketplace.onrender.com",
-  "Access-Control-Allow-Headers": "authorization, apikey, content-type",
+const allowedOrigins = new Set([
+  "https://jr-pheef-marketplace.onrender.com",
+]);
+const corsFor = (origin: string | null) => ({
+  "Access-Control-Allow-Origin": origin && allowedOrigins.has(origin) ? origin : "https://jr-pheef-marketplace.onrender.com",
+  "Access-Control-Allow-Headers": "authorization, apikey, content-type, x-client-info",
   "Access-Control-Allow-Methods": "POST, OPTIONS",
   "Vary": "Origin",
-};
-const json = (body: unknown, status = 200) => Response.json(body, { status, headers: cors });
+});
+const json = (body: unknown, status = 200, origin: string | null = null) => Response.json(body, { status, headers: corsFor(origin) });
 const clean = (v: unknown, max = 500) => typeof v === "string" ? v.trim().slice(0, max) : "";
 const uuid = (v: unknown) => typeof v === "string" && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(v);
 Deno.serve(async (req: Request) => {
-  if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
+  if (req.method === "OPTIONS") return new Response("ok", { headers: corsFor(req.headers.get("Origin")) });
   if (req.method !== "POST") return json({ ok:false, error:"Method not allowed." },405);
   const token=(req.headers.get("Authorization")||"").replace(/^Bearer /,"");
   const url=Deno.env.get("SUPABASE_URL")||"";
   const service=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")||Deno.env.get("SUPABASE_SECRET_KEY")||"";
   const publish=Deno.env.get("SUPABASE_ANON_KEY")||Deno.env.get("SUPABASE_PUBLISHABLE_KEY")||"";
-  if(!token||!url||!service||!publish)return json({ok:false,error:"JR workspace is not configured."},503);
+  if(!token||!url||!service||!publish)return json({ok:false,error:"JR workspace is not configured."},503,req.headers.get("Origin"));
   try {
     const auth=await fetch(url+"/auth/v1/user",{headers:{apikey:publish,Authorization:"Bearer "+token}});
-    if(!auth.ok)return json({ok:false,error:"Please sign in again."},401);
+    if(!auth.ok)return json({ok:false,error:"Please sign in again."},401,req.headers.get("Origin"));
     const user=await auth.json();
-    if(!user.email_confirmed_at)return json({ok:false,error:"Verify your email before using JR PHEEF."},403);
+    if(!user.email_confirmed_at)return json({ok:false,error:"Verify your email before using JR PHEEF."},403,req.headers.get("Origin"));
     const headers={apikey:service,Authorization:"Bearer "+service,"Content-Type":"application/json"};
     const rest=async(path:string,method="GET",body?:unknown,prefer="return=representation")=>{
       const response=await fetch(url+"/rest/v1/"+path,{method,headers:{...headers,Prefer:prefer},body:body===undefined?undefined:JSON.stringify(body)});
@@ -38,7 +41,7 @@ Deno.serve(async (req: Request) => {
     const mid=member.id;
     const rows=(table:string,query:string)=>rest(table+"?"+query);
     const insert=(table:string,body:unknown)=>rest(table,"POST",body);
-    const response=(data:unknown)=>json({ok:true,data});
+    const response=(data:unknown)=>json({ok:true,data},200,req.headers.get("Origin"));
     const storagePath=(value:unknown)=>typeof value==="string"&&/^[0-9a-f-]{36}\/(profile|status|channel|opportunity|listing|ad)\/[A-Za-z0-9._-]{1,160}$/.test(value);
     const signedMedia=async(items:any[])=>Promise.all((Array.isArray(items)?items:[]).map(async(item:any)=>{
       if(!item||!storagePath(item.path))return null;
@@ -161,10 +164,10 @@ Deno.serve(async (req: Request) => {
       return membership;
     };
     if(action==="list_business_workspaces"){
-      const owned=await rows("jr_business_workspaces","owner_member_id=eq."+mid+"&select=id,business_name,sector,location,status,plan_tier,created_at&order=created_at.desc&limit=50");
+      const owned=await rows("jr_business_workspaces","owner_member_id=eq."+mid+"&select=id,venture_slug,business_name,sector,location,status,plan_tier,created_at&order=created_at.desc&limit=50");
       const joined=await rows("jr_business_workspace_members","member_id=eq."+mid+"&status=eq.active&select=business_id,role_key&limit=100");
       const ids=(joined||[]).map((x:any)=>x.business_id).filter((x:string)=>uuid(x));
-      const shared=ids.length?await rows("jr_business_workspaces","id=in.("+ids.join(",")+")&select=id,business_name,sector,location,status,plan_tier,created_at&limit=100"):[];
+      const shared=ids.length?await rows("jr_business_workspaces","id=in.("+ids.join(",")+")&select=id,venture_slug,business_name,sector,location,status,plan_tier,created_at&limit=100"):[];
       const all=new Map<string,any>();for(const b of [...(owned||[]),...(shared||[])])all.set(b.id,{...b,myRole:b.owner_member_id===mid?"owner":(joined||[]).find((x:any)=>x.business_id===b.id)?.role_key||"staff"});
       return response([...all.values()]);
     }
@@ -726,6 +729,104 @@ Deno.serve(async (req: Request) => {
       return response({request:data?.[0]||data,note:"Request recorded. No rider has been assigned and no live tracking or fare estimate is connected yet."});
     }
     const isFounder=member.role==="founder"&&member.jp_number==="JP-01"&&member.status==="active";
+
+    if(action==="list_channel_connections"){
+      const data=await rows("jr_external_channel_connections","member_id=eq."+mid+"&select=id,provider,account_label,status,created_at,updated_at&order=created_at.desc&limit=100");
+      return response(data||[]);
+    }
+    if(action==="request_channel_connection"){
+      const provider=clean(input.provider,40);
+      const allowed=["whatsapp_business","telegram","messenger","instagram","youtube","email","sms","rss"];
+      const accountLabel=clean(input.accountLabel,100)||null;
+      if(!allowed.includes(provider))return json({ok:false,error:"Choose a supported channel."},400,req.headers.get("Origin"));
+      const labelFilter=accountLabel===null?"account_label=is.null":"account_label=eq."+encodeURIComponent(accountLabel);
+      const existing=(await rows("jr_external_channel_connections","member_id=eq."+mid+"&provider=eq."+provider+"&"+labelFilter+"&select=id,status&limit=1"))?.[0];
+      if(existing&&existing.status!=="revoked")return response({id:existing.id,status:existing.status,message:"This channel request already exists."});
+      if(existing){
+        const updated=await rest("jr_external_channel_connections?id=eq."+existing.id+"&member_id=eq."+mid,"PATCH",{status:"requested",updated_at:new Date().toISOString()});
+        return response(updated?.[0]||{id:existing.id,status:"requested"});
+      }
+      const created=await insert("jr_external_channel_connections",{member_id:mid,provider,account_label:accountLabel,status:"requested",permissions:{provider_authorization_required:true}});
+      return response(created?.[0]||created);
+    }
+    if(action==="revoke_channel_connection"){
+      const id=clean(input.connectionId,50);
+      if(!uuid(id))return json({ok:false,error:"Choose a valid channel request."},400,req.headers.get("Origin"));
+      const revoked=await rest("jr_external_channel_connections?id=eq."+id+"&member_id=eq."+mid,"PATCH",{status:"revoked",updated_at:new Date().toISOString()});
+      if(!revoked?.length)return json({ok:false,error:"Channel request not found."},404,req.headers.get("Origin"));
+      return response({id,active:false,status:"revoked"});
+    }
+    if(action==="save_preferences"){
+      const incoming=input.preferences&&typeof input.preferences==="object"&&!Array.isArray(input.preferences)?input.preferences:{};
+      if(new TextEncoder().encode(JSON.stringify(incoming)).length>12000)return json({ok:false,error:"Preferences are too large."},413,req.headers.get("Origin"));
+      const current=(await rows("jr_member_preferences","member_id=eq."+mid+"&select=preferences&limit=1"))?.[0]?.preferences||{};
+      const preferences={...current,...incoming};
+      const saved=await rest("jr_member_preferences?on_conflict=member_id","POST",{member_id:mid,preferences,updated_at:new Date().toISOString()},"resolution=merge-duplicates,return=representation");
+      return response(saved?.[0]?.preferences||preferences);
+    }
+    if(action==="list_document_acceptances"){
+      const data=await rows("jr_terms_acceptances","member_id=eq."+mid+"&select=document_key,document_version,accepted_at&order=accepted_at.desc&limit=30");
+      return response(data||[]);
+    }
+
+    if(action==="submit_ecosystem_application"){
+      const company=clean(input.companySlug,40).toLowerCase();
+      const kind=clean(input.applicationKind,30).toLowerCase();
+      const title=clean(input.opportunityTitle,180);
+      const department=clean(input.department,100)||null;
+      const message=clean(input.message,3000)||null;
+      const allowedCompanies=["dgbo","jr-pheef","jr-move","family","jr-link"];
+      const allowedKinds=["employment","driver","agent","partner","opportunity","membership","other"];
+      const formData=input.formData&&typeof input.formData==="object"&&!Array.isArray(input.formData)?input.formData:{};
+      if(!allowedCompanies.includes(company)||!allowedKinds.includes(kind)||title.length<3)return json({ok:false,error:"Choose a company, application type and enter a clear application title."},400,req.headers.get("Origin"));
+      if(new TextEncoder().encode(JSON.stringify(formData)).length>12000)return json({ok:false,error:"Application details are too large."},413,req.headers.get("Origin"));
+      if(input.confirmAccuracy!==true)return json({ok:false,error:"Please confirm that the information is accurate before submitting."},400,req.headers.get("Origin"));
+      const created=await insert("jr_ecosystem_applications",{applicant_member_id:mid,company_slug:company,application_kind:kind,opportunity_title:title,department,message,form_data:formData,technical_status:"completed",technical_report:{checked_at:new Date().toISOString(),checks:["authenticated_member","valid_company","valid_application_type","payload_size"]},status:"awaiting_human_review"});
+      const app=created?.[0];if(!app?.id||!app?.reference)throw new Error("Your application could not be saved.");
+      await insert("jr_ecosystem_application_events",{application_id:app.id,actor_member_id:mid,event_type:"submitted",details:{company_slug:company,application_kind:kind,reference:app.reference}});
+      try{
+        await insert("jr_notifications",{member_id:mid,title:"Application received",message:"Your "+company.toUpperCase()+" application has been received. Reference: "+app.reference+". It is awaiting human review.",type:"ecosystem_application",read:false});
+        const founders=await rows("members","role=eq.founder&jp_number=eq.JP-01&status=eq.active&select=id&limit=5");
+        for(const founder of founders||[])await insert("jr_notifications",{member_id:founder.id,title:"New company application",message:member.full_name+" submitted "+app.reference+" to "+company.toUpperCase()+". Review it in Command Center.",type:"ecosystem_application",read:false});
+      }catch(error){console.warn("Application notification failed:",String(error).slice(0,120));}
+      return response({id:app.id,reference:app.reference,company_slug:company,status:app.status,submitted_at:app.submitted_at,message:"Application received. It is not an offer of employment, partnership, investment or membership until the authorised human review is completed."});
+    }
+    if(action==="my_ecosystem_applications"){
+      const apps=await rows("jr_ecosystem_applications","applicant_member_id=eq."+mid+"&select=id,reference,company_slug,application_kind,opportunity_title,department,message,status,submitted_at,updated_at,completed_at&order=submitted_at.desc&limit=100");
+      return response(apps||[]);
+    }
+    if(action==="founder_list_ecosystem_applications"){
+      if(!isFounder)return json({ok:false,error:"Not found."},404,req.headers.get("Origin"));
+      const status=clean(input.status,40);
+      const company=clean(input.companySlug,40).toLowerCase();
+      let query="select=id,reference,applicant_member_id,company_slug,application_kind,opportunity_title,department,message,form_data,technical_status,technical_report,status,approval_chain,current_approval_index,submitted_at,updated_at,completed_at&order=submitted_at.asc&limit=200";
+      if(status)query+="&status=eq."+encodeURIComponent(status);
+      if(company)query+="&company_slug=eq."+encodeURIComponent(company);
+      const apps=await rows("jr_ecosystem_applications",query);
+      const ids=[...new Set((apps||[]).map((x:any)=>x.applicant_member_id).filter(uuid))];
+      const profiles=ids.length?await rows("members","id=in.("+ids.join(",")+")&select=id,full_name,email,jp_number,phone"): [];
+      const byId=new Map((profiles||[]).map((p:any)=>[p.id,p]));
+      return response((apps||[]).map((x:any)=>({...x,applicant:byId.get(x.applicant_member_id)||null})));
+    }
+    if(action==="founder_review_ecosystem_application"){
+      if(!isFounder)return json({ok:false,error:"Not found."},404,req.headers.get("Origin"));
+      const id=clean(input.applicationId,50);
+      const decision=clean(input.decision,40);
+      const note=clean(input.note,1200)||null;
+      if(!uuid(id)||!["approved","declined","information_requested"].includes(decision))return json({ok:false,error:"Choose a valid application and review decision."},400,req.headers.get("Origin"));
+      const current=(await rows("jr_ecosystem_applications","id=eq."+id+"&select=id,reference,applicant_member_id,company_slug,status,current_approval_index&limit=1"))?.[0];
+      if(!current)return json({ok:false,error:"Application not found."},404,req.headers.get("Origin"));
+      if(!["awaiting_human_review","information_requested"].includes(current.status))return json({ok:false,error:"This application is no longer awaiting review."},409,req.headers.get("Origin"));
+      const now=new Date().toISOString();
+      const nextStatus=decision==="approved"?"approved":decision==="declined"?"declined":"information_requested";
+      const updated=await rest("jr_ecosystem_applications?id=eq."+id+"&status=eq."+encodeURIComponent(current.status),"PATCH",{status:nextStatus,updated_at:now,completed_at:["approved","declined"].includes(nextStatus)?now:null,current_approval_index:current.current_approval_index+1});
+      if(!updated?.length)return json({ok:false,error:"The application changed during review. Refresh and try again."},409,req.headers.get("Origin"));
+      const eventType=decision==="approved"?"approved":decision==="declined"?"declined":"information_requested";
+      await insert("jr_ecosystem_application_events",{application_id:id,actor_member_id:mid,event_type:eventType,details:{decision,note,reviewed_by:"founder"}});
+      await insert("jr_ecosystem_application_approvals",{application_id:id,stage_key:"founder",reviewer_member_id:mid,decision,note});
+      try{await insert("jr_notifications",{member_id:current.applicant_member_id,title:"Application update",message:"Your application "+current.reference+" is now "+nextStatus.replace(/_/g," ")+(note?": "+note:"."),type:"ecosystem_application",read:false});}catch(error){console.warn("Application review notification failed:",String(error).slice(0,120));}
+      return response(updated[0]);
+    }
     if(action==="list_ventures"){
       const [ventures,memberships]=await Promise.all([
         rows("ventures","select=slug,name,kind,status,regulated,description&order=kind.asc,name.asc&limit=100"),
@@ -847,6 +948,71 @@ Deno.serve(async (req: Request) => {
       if(!revoked?.length)return json({ok:false,error:"Connection not found or already revoked."},404);
       return response({id,active:false,revoked_at:revoked[0].revoked_at});
     }
+
+    if(action==="founder_list_company_workspaces"){
+      if(!isFounder)return json({ok:false,error:"Not found."},404,req.headers.get("Origin"));
+      const ventures=await rows("ventures","select=slug,name,kind,status,legal_entity_status,operating_structure,registration_country&order=kind.desc,name.asc");
+      const workspaces=await rows("jr_business_workspaces","select=id,venture_slug,business_name,sector,location,status,base_currency,timezone,registration_country,created_at&order=created_at.asc");
+      const memberships=await rows("jr_business_workspace_members","member_id=eq."+mid+"&status=eq.active&select=business_id,role_key,permissions");
+      const memberMap=new Map((memberships||[]).map((x:any)=>[x.business_id,x]));
+      return response((ventures||[]).map((v:any)=>({...v,workspace:(workspaces||[]).find((w:any)=>w.venture_slug===v.slug)||null,existingWorkspace:(workspaces||[]).find((w:any)=>w.venture_slug===v.slug)||null})));
+    }
+    if(action==="founder_provision_company_workspaces"){
+      if(!isFounder)return json({ok:false,error:"Not found."},404,req.headers.get("Origin"));
+      const specs=[
+        {slug:"dgbo",name:"Diamond Global Business Operators",sector:"parent_company",currency:"KES",timezone:"Africa/Nairobi",description:"Parent company governance, venture development and group operations."},
+        {slug:"jr-pheef",name:"JR PHEEF",sector:"technology",currency:"KES",timezone:"Africa/Nairobi",description:"Connected ecosystem platform and product operations."},
+        {slug:"family",name:"FAMILY",sector:"financial_wellbeing",currency:"KES",timezone:"Africa/Nairobi",description:"Financial education, family wellbeing and provider-coordinated services."},
+        {slug:"jr-move",name:"JR MOVE",sector:"transport",currency:"KES",timezone:"Africa/Nairobi",description:"Mobility, transport and logistics operations."},
+        {slug:"jr-link",name:"JR LINK",sector:"communications",currency:"KES",timezone:"Africa/Nairobi",description:"Communication and collaboration services."}
+      ];
+      const results=[];
+      for(const spec of specs){
+        const found=(await rows("jr_business_workspaces","venture_slug=eq."+spec.slug+"&select=id,business_name,status&limit=1"))?.[0];
+        let workspace=found;
+        if(!workspace){
+          const created=await insert("jr_business_workspaces",{owner_member_id:mid,venture_slug:spec.slug,business_name:spec.name,sector:spec.sector,description:spec.description,status:"setup",plan_tier:"free",base_currency:spec.currency,timezone:spec.timezone,primary_language:"en",operating_countries:["KE"],workspace_config:{template:"company-office-v1",source:"founder-provisioned",capabilities:["people","departments","tasks","documents","suppliers","customers","inventory","sales","expenses","audit"],financial_transactions_enabled:false}});
+          workspace=created?.[0];
+        }
+        if(!workspace?.id)throw new Error("A company workspace could not be provisioned.");
+        const membership=(await rows("jr_business_workspace_members","business_id=eq."+workspace.id+"&member_id=eq."+mid+"&select=id,status&limit=1"))?.[0];
+        if(!membership)await insert("jr_business_workspace_members",{business_id:workspace.id,member_id:mid,role_key:"owner",permissions:["business:manage","people:manage","departments:manage","purchasing:manage","inventory:manage","sales:create","finance:view","tasks:manage","documents:manage","approvals:manage","integrations:manage","data:export"],status:"active"});
+        results.push({ventureSlug:spec.slug,id:workspace.id,name:spec.name,created:!found});
+      }
+      return response({workspaces:results,notice:"Operational workspaces created. Legal incorporation, regulated services, payment processing and external provider integrations remain separate and are not activated by workspace creation."});
+    }
+    if(action==="list_business_departments"||action==="list_business_staff"||action==="list_business_audit"){
+      const businessId=clean(input.businessId,50);
+      const permission=action==="list_business_staff"?"people:manage":"business:manage";
+      if(!await businessAccess(businessId,permission))return json({ok:false,error:"You do not have permission to view this company workspace."},403);
+      const table=action==="list_business_departments"?"jr_business_departments":action==="list_business_staff"?"jr_business_staff":"jr_business_audit_events";
+      const query="business_id=eq."+businessId+"&select=*&order=created_at.desc&limit=200";
+      return response(await rows(table,query)||[]);
+    }
+    if(action==="create_business_department"){
+      const businessId=clean(input.businessId,50),name=clean(input.name,100),code=clean(input.departmentCode,30).toLowerCase().replace(/[^a-z0-9_-]/g,"");
+      if(!await businessAccess(businessId,"departments:manage"))return json({ok:false,error:"You do not have department-management permission."},403);
+      if(name.length<2)return json({ok:false,error:"Enter a department name."},400);
+      const created=await insert("jr_business_departments",{business_id:businessId,name,department_code:code||null,description:clean(input.description,800),created_by:mid});
+      if(!created?.[0]?.id)throw new Error("Department could not be created.");
+      await insert("jr_business_audit_events",{business_id:businessId,actor_member_id:mid,event_type:"department.created",target_type:"department",target_id:created[0].id,summary:"Created department: "+name});
+      return response(created[0]);
+    }
+    if(action==="create_business_staff"){
+      const businessId=clean(input.businessId,50),employeeNumber=clean(input.employeeNumber,40),name=clean(input.fullName,160),email=clean(input.email,254),phone=clean(input.phone,30),title=clean(input.jobTitle,120);
+      if(!await businessAccess(businessId,"people:manage"))return json({ok:false,error:"You do not have people-management permission."},403);
+      if(employeeNumber.length<1||name.length<2)return json({ok:false,error:"Enter an employee number and full name."},400);
+      const employmentType=["permanent","contract","temporary","intern","consultant"].includes(input.employmentType)?input.employmentType:"permanent";
+      const departmentId=clean(input.departmentId,50);
+      if(departmentId){
+        if(!uuid(departmentId)||(await rows("jr_business_departments","id=eq."+departmentId+"&business_id=eq."+businessId+"&select=id&limit=1"))?.length!==1)return json({ok:false,error:"Choose a department in this company."},400);
+      }
+      const created=await insert("jr_business_staff",{business_id:businessId,employee_number:employeeNumber,full_name:name,email:email||null,phone:phone||null,department_id:departmentId||null,job_title:title,employment_type:employmentType,start_date:clean(input.startDate,10)||null,notes:clean(input.notes,1000),created_by:mid,status:"pending_verification"});
+      if(!created?.[0]?.id)throw new Error("Staff record could not be created.");
+      await insert("jr_business_audit_events",{business_id:businessId,actor_member_id:mid,event_type:"staff.registered",target_type:"staff",target_id:created[0].id,summary:"Registered staff record pending verification."});
+      return response(created[0]);
+    }
+
     return json({ok:false,error:"Unknown workspace action."},400);
   } catch(error) {
     console.error("JR workspace API:",error instanceof Error?error.message:"unknown");
