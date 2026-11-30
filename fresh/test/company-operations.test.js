@@ -37,5 +37,5 @@ test("the offline app shell contains the current company operations assets",()=>
  assert.match(worker,/business\.js\?v=jr-business-ops-v3/);
  assert.match(worker,/company-offices\.js\?v=company-offices-20261201-v5/);
  assert.match(html,/business\.js\?v=jr-business-ops-v3/);
- assert.match(html,/company-offices\.js\?v=company-offices-20261201-v3/);
+ assert.match(html,/company-offices\.js\?v=company-offices-20261201-v5/);
 });
