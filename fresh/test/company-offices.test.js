@@ -7,7 +7,7 @@ const html=fs.readFileSync(path.join(root,"index.html"),"utf8");
 const app=fs.readFileSync(path.join(root,"app.js"),"utf8");
 const fn=fs.readFileSync(path.join(__dirname,"../../supabase/functions/jr-founder-overview/index.ts"),"utf8");
 test("private founder operations exposes all four company offices",()=>{
- for(const name of ["DGBO","JR MOVE","FAMILY","JR PHEEF"])assert.ok(js.includes(name),"Missing office "+name);
+ for(const name of ["DGBO","JR MOVE","FAMILY","JR PHEEF","JR LINK"])assert.ok(js.includes(name),"Missing office "+name);
  assert.match(html,/id="founderCompanyOffices"/);
  assert.match(app,/jr:founder-overview/);
 });
