@@ -57,7 +57,7 @@
   if(office.key==="dgbo"){actions.append(actionButton("Review venture pipeline","dgbo",true));}
   if(office.key==="jrPheef"){actions.append(actionButton("Open Agent Universe","agents",true));}
   root.append(panel,actions);
-  const note=$("p","company-office-footnote","Company workspaces are connected to the canonical business operations service. A zero means no matching records are currently present; an unavailable value is shown as an em dash. Founder access is verified server-side.");
+  const note=$("p","company-office-footnote","Numbers are read-only aggregates from verified production company workspaces. A zero means no matching records are currently present; an unavailable value is shown as an em dash. Founder access is verified server-side.");
   root.append(note);
  }
  async function loadCompanyWorkspaces(){
