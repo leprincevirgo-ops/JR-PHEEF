@@ -11,7 +11,7 @@ const checks=[
  ["Spaces destination retained",html.includes('id="view-worlds"')],
  ["JR destination retained",html.includes('id="view-jr"')],
  ["Command Center destination retained",html.includes('id="view-command"')],
- ["destinations grouped in one shell",shell.includes("commandCenterShell")&&shell.includes('workspace.append(...views)')],
+ ["destinations grouped in one shell",shell.includes("commandCenterShell")&&shell.includes('shell.append(...views)')],
  ["Spaces replaces Worlds in navigation",shell.includes('spaces.textContent="SPACES"')],
  ["navigation remains accessible",shell.includes('setAttribute("aria-label","Command Center destinations")')],
  ["existing workspace navigation handler retained",app.includes('document.querySelectorAll(".workspace-tab").forEach(button=>button.addEventListener("click"')],
