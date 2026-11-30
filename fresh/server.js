@@ -60,6 +60,12 @@ function clearAuthCookies(res){
 }
 function sameOrigin(req,res,next){
   const origin=req.headers.origin;
+  // Android WebView may send the opaque Origin "null". Accept only JSON API
+  // requests from that context; never allow HTML form submissions.
+  if(origin==="null"){
+    if(!req.is("application/json"))return res.status(403).json({ok:false,error:"Opaque origins may only submit JSON requests."});
+    return next();
+  }
   if(origin){
     let normalized;
     try{normalized=new URL(origin).origin;}catch{}
