@@ -14,7 +14,7 @@ test("private founder operations exposes all four company offices",()=>{
 test("office metrics are read-only and derived from founder-authenticated aggregate data",()=>{
  for(const field of ["pendingApplications","teamMembers","providers","documentsPending","deliveriesOpen","financialTransactionsEnabled","agentRunsPending"])assert.ok(fn.includes(field)||js.includes(field),"Missing operations field "+field);
  assert.match(fn,/member.role!=="founder"\|\|member.jp_number!=="JP-01"/);
- assert.match(fn,/environment:"STAGING"/);
+ assert.match(fn,/environment:"PRODUCTION"/);
  assert.match(js,/event.detail.founder.jpNumber!=="JP-01"/);
 });
 test("company offices disclose unavailable financial and transport actions",()=>{
