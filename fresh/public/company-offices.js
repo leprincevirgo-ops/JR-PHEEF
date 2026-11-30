@@ -30,7 +30,7 @@
   const heading=$("div","company-office-heading");
   const headingCopy=$("div","");
   headingCopy.append($("span","company-office-eyebrow","PRIVATE FOUNDER OPERATIONS"),$("h3","",office.name+" · "+office.title),$("p","",office.summary));
-  const updated=$("small","company-office-updated","Company workspace status · "+new Date().toLocaleString());
+  const workspaceRecord=companyWorkspaces.find(x=>x.slug===office.ventureSlug)?.workspace;\n  const updated=$("small","company-office-updated","Workspace status: "+(workspaceRecord?.status||"unavailable")+" · "+new Date().toLocaleString());
   heading.append(headingCopy,updated);root.append(heading);
   const tabs=$("div","company-office-tabs");tabs.setAttribute("role","tablist");tabs.setAttribute("aria-label","Company operational offices");
   allDefinitions.forEach(item=>{
@@ -43,7 +43,7 @@
   panel.append(statsGrid);
   const body=$("div","company-office-body");
   const people=$("article","company-office-block");people.append($("h4","","People, registration & teams"));
-  people.append($("p","",n(metricsData,"approvedMembers")+" approved company members · "+n(metricsData,"pendingApplications")+" applications awaiting review · "+n(metricsData,"teamMembers")+" approved team-role memberships."));
+  people.append($("p","",n(metricsData,"teamMembers")+" workspace members · "+n(metricsData,"staffRecords")+" staff records · "+n(metricsData,"activeStaff")+" active staff members."));
   people.append($("p","company-office-muted","Team role blueprint: "+office.roles.join(" · ")+". These are role definitions, not claims that posts are filled."));
   const agents=$("article","company-office-block");agents.append($("h4","","Agents & controlled assistance"));
   if(office.key==="jrPheef")agents.append($("p","","Your account has "+n(metricsData,"agents")+" registered agents, "+n(metricsData,"activeAgents")+" active, and "+n(metricsData,"agentRunsPending")+" tasks awaiting approval."));
