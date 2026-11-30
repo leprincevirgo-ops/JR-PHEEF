@@ -1,5 +1,5 @@
 "use strict";
-const CACHE_NAME="jr-pheef-shell-v28";
+const CACHE_NAME="jr-pheef-shell-v29";
 const APP_SHELL=[
  "/",
  "/manifest.webmanifest",
@@ -31,7 +31,13 @@ const APP_SHELL=[
  "/connected-world-engine.js?v=connected-world-engine-20261118-v1",
  "/agent-universe.css?v=9",
  "/agent-universe.js?v=13",
- "/personal-settings.js?v=jr-personal-settings-20261127-v7"
+ "/personal-settings.js?v=jr-personal-settings-20261127-v7",
+ "/quantum-grid.css?v=jr-quantum-grid-20261130-v1",
+ "/action-menu.css?v=jr-action-menu-20261130-v1",
+ "/quantum-math.js?v=jr-quantum-math-20261130-v1",
+ "/quantum-simulator.js?v=jr-quantum-simulator-20261130-v1",
+ "/quantum-grid.js?v=jr-quantum-grid-20261130-v1",
+ "/action-menu.js?v=jr-action-menu-20261130-v1"
 ];
 self.addEventListener("install",event=>{
  event.waitUntil(caches.open(CACHE_NAME).then(cache=>cache.addAll(APP_SHELL)).then(()=>self.skipWaiting()));
