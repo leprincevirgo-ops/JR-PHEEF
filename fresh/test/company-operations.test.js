@@ -6,7 +6,7 @@ const path=require("node:path");
 const root=path.resolve(__dirname,"..");
 const business=fs.readFileSync(path.join(root,"public","business.js"),"utf8");
 const offices=fs.readFileSync(path.join(root,"public","company-offices.js"),"utf8");
-const api=fs.readFileSync(path.join(root,"..","..","supabase","functions","jr-workspace-api","index.ts"),"utf8");
+const api=fs.readFileSync(path.join(root,"..","supabase","functions","jr-workspace-api","index.ts"),"utf8");
 const worker=fs.readFileSync(path.join(root,"public","service-worker.js"),"utf8");
 const html=fs.readFileSync(path.join(root,"public","index.html"),"utf8");
 
