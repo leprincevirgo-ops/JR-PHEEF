@@ -23,6 +23,8 @@ test("business workspaces support staff, departments and private audit records",
  assert.match(business,/Register staff member/);
  assert.match(business,/Create department/);
  assert.match(business,/Recent company activity/);
+ assert.match(business,/moduleSets/);
+ assert.match(business,/"jr-move":\["tasks","people","customers","purchasing","finance"\]/);
 });
 test("company offices open the matching company workspace without exposing founder controls to ordinary members",()=>{
  assert.match(offices,/founder_list_company_workspaces/);
@@ -31,8 +33,8 @@ test("company offices open the matching company workspace without exposing found
  assert.match(api,/const isFounder=member\.role==="founder"/);
 });
 test("the offline app shell contains the current company operations assets",()=>{
- assert.match(worker,/CACHE_NAME="jr-pheef-shell-v32"/);
- assert.match(worker,/business\.js\?v=jr-business-ops-v2/);
+ assert.match(worker,/CACHE_NAME="jr-pheef-shell-v33"/);
+ assert.match(worker,/business\.js\?v=jr-business-ops-v3/);
  assert.match(worker,/company-offices\.js\?v=company-offices-20261201-v3/);
  assert.match(html,/business\.js\?v=jr-business-ops-v2/);
  assert.match(html,/company-offices\.js\?v=company-offices-20261201-v3/);
