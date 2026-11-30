@@ -1,5 +1,5 @@
 "use strict";
-const CACHE_NAME="jr-pheef-shell-v34";
+const CACHE_NAME="jr-pheef-shell-v35";
 const APP_SHELL=[
  "/",
  "/manifest.webmanifest",
@@ -25,7 +25,7 @@ const APP_SHELL=[
  "/business.js?v=jr-business-ops-v3",
  "/diamond-company-worlds.css?v=diamond-company-worlds-20261118-v1",
  "/company-offices.css?v=company-offices-20261127-v1",
- "/company-offices.js?v=company-offices-20261201-v4",
+ "/company-offices.js?v=company-offices-20261201-v5",
  "/transport-world.css?v=jr-move-connected-world-20261118-v1",
  "/connected-world-engine.css?v=connected-world-engine-20261118-v1",
  "/diamond-company-worlds.js?v=diamond-company-worlds-20261118-v1",
