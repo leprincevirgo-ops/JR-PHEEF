@@ -11,9 +11,14 @@
   const heading=document.createElement("div");
   heading.className="command-center-shell-heading";
   heading.innerHTML='<p class="eyebrow">YOUR COMMAND CENTER</p><h2>Everything you need, together.</h2><p>Move between your home, spaces, JR and personal operations without leaving your workspace.</p>';
-  shell.append(heading,nav);
+  const welcome=workspace.querySelector(":scope > .workspace-welcome");
+  const daily=workspace.querySelector(":scope > .jr-daily-welcome");
+  shell.append(heading);
+  if(welcome)shell.append(welcome);
+  if(daily)shell.append(daily);
+  shell.append(nav);
   const views=[...workspace.querySelectorAll(":scope > .workspace-view")];
-  workspace.insertBefore(shell,workspace.querySelector(".workspace-welcome"));
+  workspace.insertBefore(shell,workspace.firstChild);
   shell.append(...views);
   const spaces=nav.querySelector('[data-view="worlds"]');
   if(spaces)spaces.textContent="SPACES";
