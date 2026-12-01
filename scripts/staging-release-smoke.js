@@ -48,6 +48,14 @@ async function main(){
     const body=await r.text();
     assert.ok(body.includes(marker),path+" is missing its expected feature marker");
   }
+  for(const path of ["/app.js","/command-layout.js","/worlds.js","/intelligence.js"]){
+    const r=await request(path);
+    assert.equal(r.status,200,path+" must return HTTP 200");
+    assert.match(r.headers.get("content-type")||"",/javascript/i,path+" must be served as JavaScript");
+    const body=await r.text();
+    assert.ok(body.length>500,path+" must not be an empty or fallback response");
+  }
+
   assert.match(home,/<title>[^<]*JR PHEEF[^<]*<\/title>/i,"public gateway title missing");
   assert.match(home,/quantum-math\.js/,"gateway must load quantum math engine");
   assert.match(csp,/img-src[^;]*https:\/\/[a-z0-9-]+\.supabase\.co/i,"CSP must allow the configured Supabase image origin");
