@@ -42,6 +42,10 @@ function announce(message){if(status)status.textContent=message;}
 function signedIn(){var w=$("workspace");return !!(w&&!w.hidden);}
 function showSignup(){var b=$("startWithJr");if(b)b.click();else{var login=$("openLogin");if(login)login.click();}}
 function openCompany(key){
+ if(key==="home"||key==="worlds"||key==="jr"||key==="command"){
+  var tab=document.querySelector('.workspace-tab[data-view="'+key+'"]');
+  if(tab){tab.click();return true;}
+ }
  var button=document.querySelector('[data-company-open="'+key+'"]');
  if(button){button.click();return true;}
  return false;
@@ -71,6 +75,14 @@ function sendToJR(text){
  if(form.requestSubmit)form.requestSubmit();else form.dispatchEvent(new Event("submit",{bubbles:true,cancelable:true}));
  if(pendingDeal){window.setTimeout(openDealRoom,300);}
  else if(detectDeal(text)){announce("JR is handling your request. This may involve a business opportunity; you can open the Deal Room when you are ready.");showDealSuggestion();}
+ else {
+  var destination="";
+  if(/supermarket|business|company|shop|employee|staff|inventory|stock|sales|operations|office|venture|supplier/i.test(text))destination="dgbo";
+  else if(/transport|delivery|driver|cargo|move|vehicle|journey|fleet/i.test(text))destination="turbex";
+  else if(/family|saving|savings|budget|financial/i.test(text))destination="family";
+  else if(/chat|people|community|friend|message|social|follow|creator/i.test(text))destination="command";
+  if(destination)window.setTimeout(function(){openCompany(destination);},650);
+ }
 }
 function showDealSuggestion(){
  if($("jrEntryDealSuggestion"))return;
