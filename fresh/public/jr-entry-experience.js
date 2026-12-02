@@ -1,6 +1,7 @@
 (function(){
 "use strict";
 if(document.getElementById("jrEntryExperience"))return;
+var previousGateway=document.getElementById("jrInclusiveGateway");if(previousGateway)previousGateway.remove();
 var $=function(id){return document.getElementById(id);};
 var hero=document.querySelector(".hero");
 if(!hero)return;
