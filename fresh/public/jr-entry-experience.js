@@ -151,5 +151,19 @@ if(workspace&&window.MutationObserver){
  });
  workspaceObserver.observe(workspace,{attributes:true,attributeFilter:["hidden"]});
 }
+
+var signedHome=$("view-home");
+if(signedHome&&!$("jrHomeGateway")){
+ var homePanel=document.createElement("section");homePanel.id="jrHomeGateway";homePanel.className="jr-entry-experience jr-entry-home";
+ homePanel.innerHTML='<div class="jr-entry-top"><div class="jr-entry-avatar" role="img" aria-label="JR digital assistant">JR<i aria-hidden="true"></i></div><div class="jr-entry-welcome"><p class="jr-entry-eyebrow">YOUR EVERYDAY STARTING POINT</p><h2>Welcome back. What shall we make happen?</h2><p>Talk, type or choose a visual action. JR can bring the right workspace forward, or you can open any company directly.</p></div></div><div class="jr-entry-compose"><label for="jrHomeRequest">Ask JR</label><div class="jr-entry-input-row"><input id="jrHomeRequest" type="text" maxlength="500" placeholder="Tell JR what you need…" autocomplete="off"><button type="button" id="jrHomeSend">Continue</button></div><div class="jr-entry-tools"><button type="button" id="jrHomeVoice">🎙 Speak</button><button type="button" id="jrHomeAccess">Accessibility settings</button></div><p id="jrHomeStatus" class="jr-entry-status" role="status" aria-live="polite">You can complete tasks with touch, keyboard, screen reader, switch control or voice access.</p></div><div class="jr-entry-choice-heading"><h3>Or choose a starting point</h3></div><div class="jr-entry-choices"><button type="button" data-jr-home-prompt="Help me run or organise my business."><span>▦</span><strong>Business & work</strong><small>Teams, operations and plans</small></button><button type="button" data-jr-home-prompt="Help me connect with people and communities."><span>◎</span><strong>People & communities</strong><small>JR LINK and Deal Room</small></button><button type="button" data-jr-home-prompt="Help me learn, research or create something."><span>✦</span><strong>Learn & create</strong><small>Ideas, skills and research</small></button></div>';
+ signedHome.prepend(homePanel);
+ var homeInput=$("jrHomeRequest"),homeStatus=$("jrHomeStatus");
+ $("jrHomeSend").addEventListener("click",function(){var value=homeInput.value.trim();if(value)sendToJR(value);});
+ homeInput.addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();var value=homeInput.value.trim();if(value)sendToJR(value);}});
+ homePanel.querySelectorAll("[data-jr-home-prompt]").forEach(function(b){b.addEventListener("click",function(){sendToJR(b.dataset.jrHomePrompt);});});
+ $("jrHomeVoice").addEventListener("click",function(){var SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){homeStatus.textContent="Use your device voice access or the visual choices. Voice recognition is unavailable in this browser.";return;}var rec=new SR();rec.lang=navigator.language||"en-KE";rec.interimResults=true;rec.onresult=function(e){var value="";for(var i=e.resultIndex;i<e.results.length;i++)value+=e.results[i][0].transcript;homeInput.value=value;};rec.onerror=function(){homeStatus.textContent="Voice input stopped. Use another interaction method.";};rec.onend=function(){homeStatus.textContent=homeInput.value?"Review your words and select Continue.":"Voice input ended.";};try{rec.start();homeStatus.textContent="Listening. Speak your request."; }catch(e){homeStatus.textContent="Microphone could not start. Use another method."; }});
+ $("jrHomeAccess").addEventListener("click",function(){var toggle=$("jrEntryAccessToggle");if(toggle){toggle.click();var panel=$("jrEntryAccessPanel");if(panel){panel.hidden=false;toggle.setAttribute("aria-expanded","true");panel.scrollIntoView({block:"nearest"});}}else{homeStatus.textContent="Use your device accessibility settings, screen reader, magnification or switch controls."; }});
+}
+
 applyPrefs();
 })();
